@@ -107,26 +107,8 @@ body{
   50%{box-shadow:0 0 0 9px rgba(123,94,167,0);}
 }
 
-/* ---------- song panel (malibu nights — LANY) ---------- */
-#song-panel{
-  position:fixed;right:18px;bottom:52px;z-index:890;width:min(320px,86vw);
-  background:rgba(255,255,255,.97);border:1px solid var(--gold-soft);
-  box-shadow:0 30px 70px -30px rgba(76,55,105,.5);
-  opacity:0;pointer-events:none;transform:translateY(16px);
-  transition:opacity .6s ease,transform .6s ease;
-}
-#song-panel.show{opacity:1;pointer-events:auto;transform:translateY(0);}
-.sp-head{display:flex;align-items:center;justify-content:space-between;padding:.7rem 1rem;border-bottom:1px solid var(--champagne);}
-.sp-title{font-size:.8rem;letter-spacing:.08em;color:var(--gold-deep);font-style:italic;}
-#song-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.85rem;padding:.2rem .4rem;}
-#song-close:hover{color:var(--gold-deep);}
-.sp-body{padding:.9rem;}
-.sp-body iframe{display:block;width:100%;aspect-ratio:16/9;border:0;}
-.sp-note{font-size:.8rem;font-style:italic;color:var(--ink-soft);line-height:1.7;margin-bottom:.8rem;}
-.sp-yt{
-  display:inline-block;font-size:.66rem;letter-spacing:.2em;color:var(--gold-deep);
-  text-decoration:none;border-bottom:1px solid var(--gold-soft);padding-bottom:.2em;
-}
+/* ---------- background player (malibu nights — LANY, hidden) ---------- */
+#bg-player{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;border:0;z-index:-1;}
 
 /* ---------- reveal system ---------- */
 .reveal{opacity:0;transform:translateY(34px);transition:opacity 1.4s cubic-bezier(.22,.61,.36,1),transform 1.4s cubic-bezier(.22,.61,.36,1);}
@@ -1376,15 +1358,6 @@ section{position:relative;padding:16vh 7vw;}
   <button id="ticker-close" aria-label="Hide the song ticker" title="Hide">✕</button>
 </div>
 
-<!-- ================= SONG PANEL ================= -->
-<div id="song-panel" aria-hidden="true">
-  <div class="sp-head">
-    <span class="sp-title">malibu nights — LANY</span>
-    <button id="song-close" aria-label="Close the player">✕</button>
-  </div>
-  <div class="sp-body" id="sp-body"></div>
-</div>
-
 <div id="toast"></div>
 
 <script>
@@ -1632,50 +1605,35 @@ section{position:relative;padding:16vh 7vw;}
   var SONG_VIDEO_ID='ouEezpuPc3A';
 
   var musicBtn=document.getElementById('music-btn');
-  var songPanel=document.getElementById('song-panel');
-  var spBody=document.getElementById('sp-body');
-  function songIsOpen(){return songPanel.classList.contains('show');}
-  function spFallback(){
-    spBody.innerHTML='<p class="sp-note">The official video plays here when the site has internet.</p>'+
-      '<a class="sp-yt" href="https://www.youtube.com/results?search_query=lany+malibu+nights" target="_blank" rel="noopener">Open on YouTube ↗</a>';
+  var bgFrame=null;
+  function musicIsOn(){return !!bgFrame;}
+  function musicStart(){
+    if(!SONG_VIDEO_ID||bgFrame)return;
+    bgFrame=document.createElement('iframe');
+    bgFrame.id='bg-player';
+    bgFrame.setAttribute('frameborder','0');
+    bgFrame.allow='autoplay; encrypted-media';
+    bgFrame.title='malibu nights — LANY';
+    bgFrame.src='https://www.youtube.com/embed/'+SONG_VIDEO_ID+'?autoplay=1&playsinline=1&controls=0';
+    document.body.appendChild(bgFrame);
+    syncMusicBtn();
   }
-  function songOpen(){
-    songPanel.classList.add('show');
-    songPanel.setAttribute('aria-hidden','false');
-    if(SONG_VIDEO_ID){
-      spBody.innerHTML='';
-      var f=document.createElement('iframe');
-      f.setAttribute('frameborder','0');
-      f.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-      f.allowFullscreen=true;
-      f.title='malibu nights — LANY';
-      f.src='https://www.youtube.com/embed/'+SONG_VIDEO_ID+'?autoplay=1&playsinline=1';
-      spBody.appendChild(f);
-    }else{
-      spFallback();
-    }
-  }
-  function songClose(){
-    songPanel.classList.remove('show');
-    songPanel.setAttribute('aria-hidden','true');
-    spBody.innerHTML='';
+  function musicStop(){
+    if(bgFrame){bgFrame.remove();bgFrame=null;}
+    syncMusicBtn();
   }
   function syncMusicBtn(){
-    var open=songIsOpen();
-    musicBtn.classList.toggle('playing',open);
-    musicBtn.textContent=open?'♫':'♪';
-    musicBtn.setAttribute('aria-label',open?'Pause the background music':'Play the background music');
-    musicBtn.title=open?'malibu nights — playing':'Play malibu nights — LANY';
+    var on=musicIsOn();
+    musicBtn.classList.toggle('playing',on);
+    musicBtn.textContent=on?'♫':'♪';
+    musicBtn.setAttribute('aria-label',on?'Pause the background music':'Play the background music');
+    musicBtn.title=on?'malibu nights — playing in the background':'Play malibu nights — LANY';
   }
   musicBtn.addEventListener('click',function(){
-    if(songIsOpen()){songClose();}else{songOpen();}
-    syncMusicBtn();
+    if(musicIsOn()){musicStop();}else{musicStart();}
   });
   document.getElementById('enter-btn').addEventListener('click',function(){
-    if(!songIsOpen()){songOpen();syncMusicBtn();}
-  });
-  document.getElementById('song-close').addEventListener('click',function(){
-    songClose();syncMusicBtn();
+    musicStart();
   });
   window.addEventListener('scroll',function(){
     musicBtn.classList.toggle('show',window.scrollY>window.innerHeight*0.35);
