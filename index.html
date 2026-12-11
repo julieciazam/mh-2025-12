@@ -1609,7 +1609,8 @@ section{position:relative;padding:16vh 7vw;}
      play state, a phone that blocks autoplay (iPhone) grows the holder
      into a small tap-to-play card — one tap on the real player, then
      it hides itself and the music continues. */
-  var SONG_VIDEO_ID='KtlgYxa6BMU';
+  var SONG_VIDEO_ID='Aro4UBXVa-c';
+  var SLOW_RATE=0.85; /* the slowed feel without a slowed upload: pitch dips like a tape slowing */
 
   var musicBtn=document.getElementById('music-btn');
   var ytPlayer=null, musicWanted=false, needsTap=false, ytApiLoading=false;
@@ -1623,6 +1624,7 @@ section{position:relative;padding:16vh 7vw;}
     if(!ytPlayer){ensurePlayer();return;}
     ytPlayer.unMute();ytPlayer.setVolume(100);
     ytPlayer.seekTo(0,true);ytPlayer.playVideo();
+    if(ytPlayer.setPlaybackRate)ytPlayer.setPlaybackRate(SLOW_RATE);
     checkAutoplay();
     syncMusicBtn();
   }
@@ -1673,11 +1675,12 @@ section{position:relative;padding:16vh 7vw;}
       events:{
         onReady:function(e){
           e.target.unMute();e.target.setVolume(100);
+          if(e.target.setPlaybackRate)e.target.setPlaybackRate(SLOW_RATE);
           if(musicWanted){e.target.seekTo(0,true);e.target.playVideo();checkAutoplay();}
           syncMusicBtn();
         },
         onStateChange:function(e){
-          if(e.data===1){markPlaying();}
+          if(e.data===1){markPlaying();if(e.target.setPlaybackRate)e.target.setPlaybackRate(SLOW_RATE);}
           syncMusicBtn();
         }
       }
